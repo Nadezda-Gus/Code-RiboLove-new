@@ -5,7 +5,7 @@ on:
     branches: [ "main", "master" ]
   pull_request:
     branches: [ "main", "master" ]
-  workflow_dispatch: # Позволяет запускать проверку вручную
+  workflow_dispatch:
 
 jobs:
   build:
@@ -22,5 +22,7 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: .
-          push: false # Пока мы только проверяем сборку (CI), но не пушим образ (CD)
+          push: false
           tags: fishlove:test
+
+          

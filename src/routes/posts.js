@@ -69,7 +69,7 @@ router.delete("/api/posts/:postId", requireAuth, async (req, res) => {
   try {
     const ref = db.collection("posts").doc(postId);
     const doc = await ref.get();
-    
+
     if (!doc.exists) return res.status(404).json({ error: "Пост не найден" });
 
     const data = doc.data();
@@ -97,6 +97,36 @@ router.delete("/api/posts/:postId", requireAuth, async (req, res) => {
     console.error("Ошибка удаления поста:", e);
     res.status(500).json({ error: "Delete failed" });
   }
+});
+
+// РЕДАКТИРОВАНИЕ ПОСТА
+router.put("/api/posts/:postId", requireAuth, async (req, res) => {
+  const db = getDb();
+  const doc = await db.collection("posts").doc(req.params.postId).get();
+  if (!doc.exists) return res.status(404).json({ error: "Не найдено" });
+
+  if (doc.data().authorId !== req.session.user.uid) {
+    return res.status(403).json({ error: "Нет прав" });
+  }
+
+  await db.collection("posts").doc(req.params.postId).update({
+    title: req.body.title,
+    content: req.body.content
+  });
+  res.json({ status: "success" });
+});
+
+// ДОБАВЛЕНИЕ КОММЕНТАРИЯ
+router.post("/api/comments/:postId", requireAuth, async (req, res) => {
+  const db = getDb();
+  await db.collection("comments").add({
+    postId: req.params.postId,
+    text: req.body.text,
+    authorName: req.session.user.displayName,
+    authorId: req.session.user.uid,
+    created_at: admin.firestore.FieldValue.serverTimestamp(),
+  });
+  res.json({ status: "success" });
 });
 
 module.exports = router;

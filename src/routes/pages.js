@@ -1,4 +1,5 @@
 const express = require("express");
+const { requireAuth } = require("../auth");
 const { getDb } = require("../db");
 const router = express.Router();
 
@@ -10,14 +11,14 @@ router.get("/", async (req, res) => {
 
     if (db) {
         try {
-            // Получаем 6 последних постов
-            const postsSnap = await db.collection("posts").orderBy("created_at", "desc").limit(6).get();
+            // Получаем 4 последних постов
+            const postsSnap = await db.collection("posts").orderBy("created_at", "desc").limit(4).get();
             postsSnap.forEach((doc) => {
                 posts.push({ id: doc.id, ...doc.data() });
             });
 
-            // Получаем 8 товаров для сетки
-            const productsSnap = await db.collection("products").limit(8).get();
+            // Получаем 20 товаров для сетки
+            const productsSnap = await db.collection("products").limit(20).get();
             productsSnap.forEach((doc) => {
                 products.push({ id: doc.id, ...doc.data() });
             });
@@ -191,37 +192,60 @@ router.get("/posts", async (req, res) => {
 });
 
 // 8.2. КАРТОЧКА ОТДЕЛЬНОГО ПОСТА
+// 1. Открытие поста + загрузка комментариев
 router.get("/posts/:id", async (req, res) => {
     const db = getDb();
     if (!db) return res.status(503).render("404", { title: "Недоступно" });
 
-    const { id } = req.params;
     try {
-        const doc = await db.collection("posts").doc(id).get();
-        if (!doc.exists) {
-            return res.status(404).render("404", { title: "Пост не найден" });
-        }
-        
+        const doc = await db.collection("posts").doc(req.params.id).get();
+        if (!doc.exists) return res.status(404).render("404", { title: "Пост не найден" });
+
         const d = doc.data();
         let createdAt = "";
         if (d.created_at && typeof d.created_at.toDate === "function") {
-            createdAt = d.created_at.toDate().toLocaleString("ru-RU", {
-                day: "2-digit", month: "2-digit", year: "numeric",
-                hour: "2-digit", minute: "2-digit",
-            });
+            createdAt = d.created_at.toDate().toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
         }
-
         const post = { id: doc.id, ...d, created_at: createdAt };
-        
+
+        const commentsSnap = await db.collection("comments").where("postId", "==", doc.id).get();
+        const comments = [];
+        commentsSnap.forEach(c => comments.push({ id: c.id, ...c.data() }));
+
+        // СОРТИРУЕМ В КОДЕ: старые сверху, новые снизу
+        comments.sort((a, b) => {
+            const timeA = a.created_at ? a.created_at.toMillis() : 0;
+            const timeB = b.created_at ? b.created_at.toMillis() : 0;
+            return timeA - timeB;
+        });
+
         res.render("post", {
             title: `${post.title} — РыбаLove`,
             description: post.content.substring(0, 150),
-            post
+            post,
+            comments
         });
     } catch (e) {
-        console.error("Ошибка загрузки поста:", e);
+        console.error(e);
         res.status(500).render("404", { title: "Ошибка" });
     }
 });
+
+// 2. Страница редактирования
+router.get("/posts/:id/edit", requireAuth, async (req, res) => {
+    const db = getDb();
+    if (!db) return res.status(503).render("404", { title: "Недоступно" });
+
+    const doc = await db.collection("posts").doc(req.params.id).get();
+    if (!doc.exists) return res.status(404).render("404", { title: "Пост не найден" });
+
+    const post = { id: doc.id, ...doc.data() };
+    if (post.authorId !== req.session.user.uid) {
+        return res.status(403).render("404", { title: "Доступ запрещен" });
+    }
+
+    res.render("edit-post", { title: "Редактирование", post });
+});
+
 
 module.exports = router;

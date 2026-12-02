@@ -1,4 +1,25 @@
 <main class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-5 p-5">
+  <% if (typeof currentUser !== 'undefined' && currentUser) { %>
+  <details class="col-span-full mb-6 bg-white p-4 rounded-xl shadow-sm">
+    <summary class="cursor-pointer font-bold text-fish-purple hover:text-fish-purpleLight">+ Добавить свой товар</summary>
+    <form id="add-product-form" class="mt-4 flex flex-col gap-3" enctype="multipart/form-data">
+      <input type="text" name="name" placeholder="Название товара" required class="border p-2 rounded" />
+      <input type="number" name="price" placeholder="Цена (₽)" required class="border p-2 rounded" />
+      <textarea name="description" placeholder="Описание" class="border p-2 rounded"></textarea>
+      <input type="file" name="image" accept="image/*" class="border p-2 rounded" />
+      <button type="submit" class="btn-add w-full">Опубликовать</button>
+    </form>
+  </details>
+  <script>
+    document.getElementById('add-product-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const res = await fetch('/api/products/add', { method: 'POST', body: formData });
+      if (res.ok) location.reload();
+      else alert('Ошибка при добавлении товара');
+    });
+  </script>
+<% } %>
   <% if (searchQuery) { %>
     <h2 class="col-span-full text-xl font-semibold mb-4 text-neutral-900">
       Результаты поиска: «<%= searchQuery %>»

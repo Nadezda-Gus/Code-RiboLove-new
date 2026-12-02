@@ -1,0 +1,55 @@
+<main class="max-w-2xl mx-auto p-5 bg-white rounded-xl shadow-sm mt-10">
+    <a href="/posts" class="text-fish-purple hover:underline text-sm mb-4 inline-block">← Назад в ленту</a>
+    
+    <h1 class="text-2xl font-bold mb-2"><%= post.title %></h1>
+    <p class="text-sm text-neutral-500 mb-4">Автор: <%= post.authorName %> | <%= post.created_at %></p>
+    
+    <% if (post.image_url) { %>
+        <img src="<%= post.image_url %>" class="w-full max-h-[500px] object-cover rounded-lg mb-4" />
+    <% } %>
+    
+    <p class="text-neutral-800 whitespace-pre-line mb-6"><%= post.content %></p>
+
+    <% if (currentUser && currentUser.uid === post.authorId) { %>
+        <a href="/posts/<%= post.id %>/edit" class="btn-add inline-block mb-6">Редактировать пост</a>
+    <% } %>
+
+    <hr class="my-6 border-neutral-200" />
+
+    <h3 class="text-lg font-bold mb-4">Комментарии</h3>
+    
+    <div id="comments-list" class="flex flex-col gap-3 mb-6">
+        <% if (comments && comments.length > 0) { %>
+            <% comments.forEach(c => { %>
+                <div class="bg-neutral-50 p-3 rounded-lg">
+                    <span class="font-bold text-sm"><%= c.authorName %></span>
+                    <p class="text-sm text-neutral-700 mt-1"><%= c.text %></p>
+                </div>
+            <% }) %>
+        <% } else { %>
+            <p class="text-neutral-500 italic text-sm">Пока нет комментариев.</p>
+        <% } %>
+    </div>
+
+    <% if (currentUser) { %>
+        <form id="comment-form" class="flex gap-2">
+            <input type="text" id="comment-text" placeholder="Написать комментарий..." required class="flex-1 border p-2 rounded-lg" />
+            <button type="submit" class="btn-add">Отправить</button>
+        </form>
+        <script>
+            document.getElementById('comment-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const text = document.getElementById('comment-text').value;
+                const res = await fetch('/api/comments/<%= post.id %>', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+                if (res.ok) location.reload();
+                else alert('Ошибка отправки');
+            });
+        </script>
+    <% } else { %>
+        <p class="text-sm text-neutral-500">Войдите, чтобы оставить комментарий.</p>
+    <% } %>
+</main>

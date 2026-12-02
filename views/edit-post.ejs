@@ -1,0 +1,23 @@
+<main class="max-w-xl mx-auto p-5 bg-white rounded-xl shadow-sm mt-10">
+    <h1 class="text-2xl font-bold mb-4">Редактирование поста</h1>
+    <form id="edit-form" class="flex flex-col gap-3">
+        <input type="text" id="title" value="<%= post.title %>" required class="border p-2 rounded" />
+        <textarea id="content" rows="5" required class="border p-2 rounded"><%= post.content %></textarea>
+        <button type="submit" class="btn-add">Сохранить</button>
+    </form>
+    <script>
+        document.getElementById('edit-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const res = await fetch('/api/posts/<%= post.id %>', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    title: document.getElementById('title').value, 
+                    content: document.getElementById('content').value 
+                })
+            });
+            if (res.ok) window.location.href = '/posts/<%= post.id %>';
+            else alert('Ошибка сохранения');
+        });
+    </script>
+</main>

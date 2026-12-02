@@ -6,7 +6,9 @@ const router = express.Router();
 
 // Страница логина/регистрации
 router.get("/login", (req, res) => {
-    if (req.session.user) return res.redirect("/posts");
+    // Если пользователь уже вошел, мы не кидаем его на /posts, 
+    // а просто рендерим страницу (или перекидываем на профиль)
+    if (req.session.user) return res.redirect("/profile");
 
     res.render("login", {
         title: "Вход и регистрация — РыбаLove",
@@ -47,7 +49,7 @@ router.post("/api/auth/register", async (req, res) => {
     try {
         const decodedToken = await admin.auth().verifyIdToken(token);
         const db = getDb();
-        
+
         if (!db) {
             return res.status(503).json({ error: "База данных недоступна" });
         }

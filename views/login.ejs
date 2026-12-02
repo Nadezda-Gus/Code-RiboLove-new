@@ -113,7 +113,15 @@
                 });
 
                 if (res.ok) {
-                    window.location.href = "/posts"; // Перенаправляем только при успешном входе
+                    // Показываем сообщение об успехе
+                    messageDiv.textContent = "Вы успешно вошли";
+                    messageDiv.className = "mb-4 text-sm p-3 rounded bg-green-100 text-green-800";
+                    messageDiv.classList.remove("hidden");
+
+                    // Через 1 секунду перезагружаем страницу
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1000);
                 } else {
                     throw new Error("Ошибка авторизации на сервере");
                 }

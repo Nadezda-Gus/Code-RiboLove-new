@@ -37,30 +37,44 @@
             var lat = e.latlng.lat;
             var lng = e.latlng.lng;
 
-            // Спрашиваем название
-            var name = prompt('Введите название места ловли:');
-            if (!name) return; // Если нажали "Отмена", прерываем
+            // HTML-форма для попапа
+            var formHTML = `
+        <div style="min-width: 200px;">
+            <input type="text" id="spot-name" placeholder="Название места" class="w-full mb-2 p-1 border rounded text-sm" required />
+            <textarea id="spot-desc" placeholder="Описание (что клюет)" class="w-full mb-2 p-1 border rounded text-sm"></textarea>
+            <button onclick="saveSpot(${lat}, ${lng})" class="btn-add w-full text-xs py-1">Сохранить</button>
+        </div>
+    `;
 
-            // Спрашиваем описание (необязательно)
-            var description = prompt('Введите описание (что клюёт, какие снасти и т.д.). Оставьте пустым, если не нужно:') || "";
-
-            fetch('/api/spots', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name: name, description: description, lat: lat, lng: lng })
-            })
-                .then(function (r) {
-                    if (!r.ok) throw new Error('HTTP ' + r.status);
-                    return r.json();
-                })
-                .then(function () {
-                    // Добавляем маркер сразу с описанием
-                    addMarker(lat, lng, name, description);
-                })
-                .catch(function (err) {
-                    alert('Не удалось сохранить: ' + err.message);
-                });
+            // Открываем попап на месте клика
+            L.popup()
+                .setLatLng(e.latlng)
+                .setContent(formHTML)
+                .openOn(map);
         });
+
+        // Глобальная функция сохранения (вызывается из HTML-кнопки)
+        window.saveSpot = async function (lat, lng) {
+            const name = document.getElementById('spot-name').value.trim();
+            const desc = document.getElementById('spot-desc').value.trim();
+            if (!name) return alert('Введите название');
+
+            try {
+                const r = await fetch('/api/spots', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: name, description: desc, lat: lat, lng: lng })
+                });
+                if (r.ok) {
+                    map.closePopup();
+                    addMarker(lat, lng, name, desc);
+                } else {
+                    alert('Ошибка сохранения');
+                }
+            } catch (err) {
+                alert('Ошибка сети');
+            }
+        };
 
         // 6. Загрузка существующих точек из базы
         fetch('/api/spots')
